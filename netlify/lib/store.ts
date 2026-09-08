@@ -11,6 +11,7 @@
  */
 
 import { getStore, type Store } from '@netlify/blobs';
+import { stripCitationMarkup } from './prose';
 import { countValidatedChampions } from '../../src/domain/champion';
 import {
   EVENTS_CAP,
@@ -56,7 +57,11 @@ export interface LoadedAggregate {
 export async function readAggregate(id: ID): Promise<LoadedAggregate | null> {
   const result = await store().getWithMetadata(accountKey(id), { type: 'json' });
   if (!result) return null;
-  return { aggregate: result.data as AccountAggregate, etag: result.etag };
+  // Cleaned on the way out as well as on the way in, so accounts researched
+  // before the strip existed stop showing citation tags, and the next write
+  // persists them clean.
+  const aggregate = stripCitationMarkup(result.data as AccountAggregate);
+  return { aggregate, etag: result.etag };
 }
 
 export async function createAggregate(aggregate: AccountAggregate): Promise<AccountAggregate> {

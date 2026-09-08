@@ -8,6 +8,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
+import { stripCitationMarkup } from './prose';
 
 export const MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5';
 
@@ -79,7 +80,7 @@ export async function structuredCall<T>({
   });
 
   const found = toolInput<T>(first, tool.name);
-  if (found) return found;
+  if (found) return stripCitationMarkup(found);
 
   messages.push({ role: 'assistant', content: first.content });
   messages.push({
@@ -98,7 +99,7 @@ export async function structuredCall<T>({
 
   const result = toolInput<T>(second, tool.name);
   if (!result) throw new ModelRefusedStructure(tool.name);
-  return result;
+  return stripCitationMarkup(result);
 }
 
 function toolInput<T>(message: Anthropic.Message, name: string): T | null {
